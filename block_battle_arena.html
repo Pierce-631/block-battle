@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Block Battle Arena</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101626;color:#f4f7ff;font-family:system-ui,Arial;display:grid;place-items:center;min-height:100vh}
+main{width:min(1000px,96vw);text-align:center}h1{margin:10px 0;color:#8cffb5;text-shadow:0 0 16px #27b86b}p{margin:5px 0 12px;color:#b8c8df}
+canvas{width:100%;height:auto;background:#80b8d9;border:3px solid #59e89b;border-radius:12px;box-shadow:0 0 24px #1a6e55;image-rendering:pixelated}
+button{background:#174d3a;color:white;border:1px solid #78ffc0;border-radius:9px;padding:10px 16px;margin:7px;font-size:15px;cursor:pointer}.help{font-size:13px;color:#b7c9e6}
+</style></head><body><main><h1>🟩 BLOCK BATTLE ARENA</h1><p>Pixel-style block PvP • Fight bots • Collect loot • Survive the arena!</p>
+<canvas id="c" width="960" height="560"></canvas><div><button id="new">▶ Start / New Match</button><button id="heal">🧪 Use Potion</button><button id="build">🧱 Place Block</button></div>
+<p class="help">Move: WASD / arrows • Aim: mouse • Attack: click • Potion: Q • Place block: E • Restart: button</p>
+</main><script>
+const c=document.getElementById('c'),x=c.getContext('2d');let keys={},player,bots,blocks,loot,shots,score,round,ended=false,mouse={x:480,y:280},potion=2,place=6;
+const tile=32;
+function newGame(){player={x:480,y:280,hp:100,cd:0,dir:0};bots=[];for(let i=0;i<4;i++)bots.push({x:100+Math.random()*760,y:80+Math.random()*400,hp:65,cd:Math.random()*50,skin:['#ff6a6a','#ffd35a','#b38aff','#ff8fca'][i]});blocks=[];loot=[];shots=[];score=0;round=1;ended=false;potion=2;place=6}
+function rect(px,py,w,h,col){x.fillStyle=col;x.fillRect(px,py,w,h)}
+function drawBlock(b){rect(b.x,b.y,32,32,'#754b2b');rect(b.x,b.y,32,7,'#4c9c51');rect(b.x+4,b.y+9,24,19,'#91643b');}
+function person(a,col,hero=false){let px=a.x,py=a.y;rect(px-12,py-12,24,24,'#e7bb8c');rect(px-12,py-12,24,8,hero?'#283e72':col);rect(px-10,py+12,9,12,hero?'#2c5bd2':'#4b2d50');rect(px+1,py+12,9,12,hero?'#2c5bd2':'#4b2d50');rect(px-16,py-2,7,18,hero?'#2561cc':col);rect(px+9,py-2,7,18,hero?'#2561cc':col);rect(px-8,py-4,4,4,'#17202c');rect(px+4,py-4,4,4,'#17202c')}
+function world(){for(let yy=0;yy<560;yy+=32)for(let xx=0;xx<960;xx+=32){let n=(xx*3+yy*7)%9;rect(xx,yy,32,32,n<5?'#579b59':n<7?'#5aa35d':'#559457');rect(xx,yy,32,3,'#6ab86a');if(n===0)rect(xx+7,yy+17,3,3,'#438749')}blocks.forEach(drawBlock);rect(0,0,960,5,'#2e603e');rect(0,555,960,5,'#2e603e')}
+function attack(){if(player.cd>0)return;player.cd=18;let angle=Math.atan2(mouse.y-player.y,mouse.x-player.x);shots.push({x:player.x,y:player.y,dx:Math.cos(angle)*9,dy:Math.sin(angle)*9,life:30,owner:'p',dmg:22})}
+function loop(){requestAnimationFrame(loop);world();if(!ended){let vx=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0),vy=(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0);let l=Math.hypot(vx,vy)||1;player.x=Math.max(20,Math.min(940,player.x+vx/l*3.5));player.y=Math.max(20,Math.min(540,player.y+vy/l*3.5));if(player.cd>0)player.cd--;
+bots.forEach(b=>{let dx=player.x-b.x,dy=player.y-b.y,d=Math.hypot(dx,dy)||1;if(d>125){b.x+=dx/d*1.15;b.y+=dy/d*1.15}else if(b.cd<=0){shots.push({x:b.x,y:b.y,dx:dx/d*5,dy:dy/d*5,life:30,owner:'b',dmg:9});b.cd=65+Math.random()*25}if(b.cd>0)b.cd--;});
+shots.forEach(s=>{s.x+=s.dx;s.y+=s.dy;s.life--;if(s.owner==='p'){bots.forEach(b=>{if(b.hp>0&&Math.hypot(s.x-b.x,s.y-b.y)<22){b.hp-=s.dmg;s.life=0;if(b.hp<=0){score++;loot.push({x:b.x,y:b.y})}}})}else if(Math.hypot(s.x-player.x,s.y-player.y)<22){player.hp-=s.dmg;s.life=0}});
+shots=shots.filter(s=>s.life>0&&s.x>0&&s.x<960&&s.y>0&&s.y<560);bots=bots.filter(b=>b.hp>0);if(bots.length===0){round++;for(let i=0;i<round+3;i++)bots.push({x:Math.random()*900+30,y:Math.random()*500+30,hp:55+round*8,cd:40,skin:'#ff6464'});player.hp=Math.min(100,player.hp+20)}if(player.hp<=0)ended=true;}
+loot.forEach(g=>{rect(g.x-7,g.y-7,14,14,'#ffe45a');rect(g.x-3,g.y-3,6,6,'#fff')});
+shots.forEach(s=>{rect(s.x-4,s.y-4,8,8,s.owner==='p'?'#9bffff':'#ff5a5a')});bots.forEach(b=>{person(b,b.skin);rect(b.x-18,b.y-25,36,5,'#341d2c');rect(b.x-18,b.y-25,36*b.hp/Math.max(65,55+round*8),5,'#ff6464')});person(player,'#4a8fff',true);
+x.fillStyle='#08121ddd';x.fillRect(12,12,245,85);x.fillStyle='#fff';x.font='bold 20px system-ui';x.fillText('HP '+Math.max(0,Math.ceil(player.hp))+' / 100',25,39);x.fillText('KOs '+score+'   Wave '+round,25,67);x.font='14px system-ui';x.fillText('Potions '+potion+'  Blocks '+place,25,89);
+if(ended){x.fillStyle='#07101dcc';x.fillRect(0,0,960,560);x.textAlign='center';x.fillStyle='#ff7373';x.font='bold 52px system-ui';x.fillText('YOU GOT ELIMINATED!',480,250);x.fillStyle='#fff';x.font='26px system-ui';x.fillText('KOs: '+score+'  •  Wave: '+round+' — press New Match',480,300);x.textAlign='left'}
+}
+c.addEventListener('mousemove',e=>{let r=c.getBoundingClientRect();mouse.x=(e.clientX-r.left)*960/r.width;mouse.y=(e.clientY-r.top)*560/r.height});c.addEventListener('click',attack);
+window.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.toLowerCase()==='q'&&potion>0&&!ended){potion--;player.hp=Math.min(100,player.hp+35)}if(e.key.toLowerCase()==='e'&&place>0&&!ended){place--;blocks.push({x:Math.max(0,Math.min(928,Math.floor(player.x/32)*32)),y:Math.max(0,Math.min(528,Math.floor(player.y/32)*32))})}});window.addEventListener('keyup',e=>keys[e.key]=false);
+document.getElementById('new').onclick=newGame;document.getElementById('heal').onclick=()=>{if(potion>0&&!ended){potion--;player.hp=Math.min(100,player.hp+35)}};document.getElementById('build').onclick=()=>{if(place>0&&!ended){place--;blocks.push({x:Math.max(0,Math.min(928,Math.floor(player.x/32)*32)),y:Math.max(0,Math.min(528,Math.floor(player.y/32)*32))})}};newGame();loop();
+</script></body></html>
